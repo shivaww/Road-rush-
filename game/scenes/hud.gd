@@ -4,6 +4,7 @@ const Track = preload("res://logic/track.gd")
 const UITheme = preload("res://ui/theme.gd")
 const Widgets = preload("res://ui/widgets.gd")
 const PedalControl = preload("res://ui/pedals.gd")
+const ControlInput = preload("res://logic/control_input.gd")
 const MinimapControl = preload("res://ui/minimap.gd")
 
 signal pause_pressed
@@ -13,9 +14,7 @@ signal menu_pressed
 signal skip_intro_pressed
 signal camera_cycle_pressed
 
-var input_gas: bool = false
-var input_brake: bool = false
-var input_steer: float = 0.0
+var input: ControlInput = ControlInput.new()
 
 var _touches: Dictionary = {} # finger_id -> Vector2
 var _btn_left: Control
@@ -371,19 +370,19 @@ func _update_controls() -> void:
 	var k_gas: bool = Input.is_key_pressed(KEY_UP) or Input.is_key_pressed(KEY_W)
 	var k_brake: bool = Input.is_key_pressed(KEY_DOWN) or Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_SPACE)
 
-	input_gas = t_gas or k_gas
-	input_brake = t_brake or k_brake
+	input.set_throttle(t_gas or k_gas)
+	input.set_brake(t_brake or k_brake)
 	var steer_val: float = 0.0
 	if t_left or k_left:
 		steer_val -= 1.0
 	if t_right or k_right:
 		steer_val += 1.0
-	input_steer = steer_val
+	input.set_steer(steer_val)
 
 	_btn_left.pressed = t_left or k_left
 	_btn_right.pressed = t_right or k_right
-	_btn_brake.pressed = input_brake
-	_btn_gas.pressed = input_gas
+	_btn_brake.pressed = input.get_brake()
+	_btn_gas.pressed = input.get_throttle()
 
 
 func update_hud(s: float, speed: float, time_left: float, drifting: bool, drift_time: float, drift_tier: int, drift_score: int, drift_combo: int, boosting: bool, pos_text: String, racing: bool, player_pos: Vector3, rival_positions: Array[Vector3]) -> void:
@@ -447,11 +446,11 @@ func update_hud(s: float, speed: float, time_left: float, drifting: bool, drift_
 		_hint_lbl.visible = true
 		if _hint_stage == 0:
 			_hint_lbl.text = "Hold the Accelerator pedal"
-			if input_gas and speed > 8.0:
+			if input.get_throttle() and speed > 8.0:
 				_hint_stage = 1
 		elif _hint_stage == 1:
 			_hint_lbl.text = "Steer around traffic & corners"
-			if absf(input_steer) > 0.5:
+			if absf(input.get_steer()) > 0.5:
 				_hint_stage = 2
 		elif _hint_stage == 2:
 			_hint_lbl.text = "Tap BRAKE + steer to DRIFT (hold steer on gas!)"

@@ -261,9 +261,9 @@ func _process(delta: float) -> void:
 	var dt: float = minf(delta, 0.05)
 	_idle_t += dt
 
-	var gas: bool = _hud.input_gas
-	var brake: bool = _hud.input_brake
-	var steer: float = _hud.input_steer
+	var gas: bool = _hud.input.get_throttle()
+	var brake: bool = _hud.input.get_brake()
+	var steer: float = _hud.input.get_steer()
 
 	race.step(dt, gas, brake, steer)
 	_handle_events()
@@ -552,7 +552,7 @@ func _compute_view_pose(view: int, dt: float) -> Dictionary:
 	_cam_heading = lerp_angle(_cam_heading, road_head, 1.0 - exp(-5.0 * dt))
 
 	var target_slide: float = (-1.2 * c.drift_dir) if c.drifting else 0.0
-	var target_pull: float = 0.6 if (_hud.input_brake and not c.drifting) else 0.0
+	var target_pull: float = 0.6 if (_hud.input.get_brake() and not c.drifting) else 0.0
 	var target_boost_b: float = 1.5 if c.boost_left > 0.0 else 0.0
 	_cam_drift_slide = lerpf(_cam_drift_slide, target_slide, 1.0 - exp(-5.0 * dt))
 	_cam_brake_pull = lerpf(_cam_brake_pull, target_pull, 1.0 - exp(-6.0 * dt))
@@ -579,7 +579,7 @@ func _compute_view_pose(view: int, dt: float) -> Dictionary:
 	else:
 		# HOOD or COCKPIT attached to Yaw with 40% of drift yaw, pitch, and roll
 		var part_yaw: float = -road_head + deg_to_rad(_vis_yaw * 0.40)
-		var brake_pitch: float = -2.0 if (_hud.input_brake and not c.drifting) else 0.0
+		var brake_pitch: float = -2.0 if (_hud.input.get_brake() and not c.drifting) else 0.0
 		var part_pitch: float = deg_to_rad(_vis_pitch * 0.40 + brake_pitch)
 		var part_roll: float = deg_to_rad(_vis_roll * 0.40)
 		var b := Basis(Vector3.UP, part_yaw) * Basis(Vector3.RIGHT, part_pitch) * Basis(Vector3.BACK, part_roll)
@@ -688,7 +688,7 @@ func _update_online(dt: float) -> void:
 	if not Config.next_mode_online or _room_client == null:
 		return
 	var flags: int = 0
-	if _hud.input_brake:
+	if _hud.input.get_brake():
 		flags |= Protocol.FLAG_BRAKING
 	if race.state == RaceLogic.State.FINISHING or race.state == RaceLogic.State.RESULT:
 		flags |= Protocol.FLAG_FINISHED
